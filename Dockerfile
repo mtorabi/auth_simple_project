@@ -20,6 +20,33 @@ RUN npx prisma generate
 # Build the application
 RUN npm run build
 
+# Development stage
+FROM node:20-alpine AS development
+
+# Set working directory
+WORKDIR /app
+
+# Copy package files
+COPY package*.json ./
+
+# Install all dependencies (including dev dependencies)
+RUN npm ci
+
+# Copy Prisma schema
+COPY prisma ./prisma/
+
+# Generate Prisma Client
+RUN npx prisma generate
+
+# Expose the application port
+EXPOSE 3000
+
+# Set environment to development
+ENV NODE_ENV=development
+
+# Start the application in watch mode
+CMD ["npm", "run", "start:dev"]
+
 # Production stage
 FROM node:20-alpine AS production
 

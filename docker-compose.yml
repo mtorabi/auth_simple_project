@@ -26,6 +26,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      target: development
     container_name: deskbird-app
     restart: unless-stopped
     stdin_open: true
@@ -38,12 +39,29 @@ services:
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
     ports:
       - "${PORT:-3000}:3000"
+    volumes:
+      - .:/app
+      - /app/node_modules
     depends_on:
       db:
         condition: service_healthy
-    command: sh -c "npx prisma migrate deploy && node dist/src/main.js"
+    command: sh -c "npx prisma migrate deploy && npm run start:dev"
     networks:
       - deskbird-network
+    develop:
+      watch:
+        - action: sync
+          path: ./src
+          target: /app/src
+          ignore:
+            - node_modules/
+        - action: sync
+          path: ./prisma
+          target: /app/prisma
+          ignore:
+            - migrations/
+        - action: rebuild
+          path: package.json
 
 volumes:
   postgres_data:
