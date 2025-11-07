@@ -1,98 +1,310 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Deskbird Backend
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+A NestJS-based backend application with JWT authentication, Prisma ORM, and PostgreSQL database.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Table of Contents
 
-## Description
+- [Tech Stack](#tech-stack)
+- [Project Structure](#project-structure)
+- [Authentication Strategies](#authentication-strategies)
+- [Development Setup](#development-setup)
+- [Database Seeding](#database-seeding)
+- [Running the Application](#running-the-application)
+- [Testing](#testing)
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Tech Stack
 
-## Project setup
+- **Framework**: NestJS 11
+- **Language**: TypeScript
+- **Database**: PostgreSQL 16
+- **ORM**: Prisma
+- **Authentication**: Passport.js (Local & JWT strategies)
+- **Containerization**: Docker & Docker Compose
+- **Validation**: class-validator & class-transformer
 
-```bash
-$ npm install
+## Project Structure
+
+```text
+backend/
+├── prisma/                      # Prisma ORM configuration
+│   ├── schema.prisma           # Database schema definition
+│   ├── seed.ts                 # Database seeding script
+│   ├── migrations/             # Database migrations
+│   └── seeders/                # Seeder factory files
+│       └── users.factory.ts    # User seeding logic
+│
+├── src/
+│   ├── auth/                   # Authentication module
+│   │   ├── auth.controller.ts  # Auth endpoints (login, refresh)
+│   │   ├── auth.service.ts     # Auth business logic
+│   │   ├── auth.module.ts      # Auth module configuration
+│   │   ├── decorators/         # Custom decorators (CurrentUser, Roles)
+│   │   ├── dto/                # Data transfer objects
+│   │   ├── guards/             # Auth guards (JWT, Local, Roles)
+│   │   └── strategies/         # Passport strategies
+│   │       ├── jwt.strategy.ts     # JWT authentication
+│   │       └── local.strategy.ts   # Email/password authentication
+│   │
+│   ├── user/                   # User module
+│   │   ├── user.controller.ts  # User CRUD endpoints
+│   │   ├── user.service.ts     # User business logic
+│   │   ├── dto/                # User DTOs
+│   │   └── entities/           # User entity
+│   │
+│   ├── prisma/                 # Prisma service module
+│   │   ├── prisma.service.ts   # Prisma client wrapper
+│   │   └── prisma.module.ts    # Prisma module configuration
+│   │
+│   ├── common/                 # Shared utilities
+│   │   ├── filters/            # Exception filters
+│   │   ├── interceptors/       # Response transformers
+│   │   ├── interfaces/         # Common interfaces
+│   │   └── utils/              # Helper functions
+│   │
+│   ├── app.module.ts           # Root application module
+│   └── main.ts                 # Application entry point
+│
+├── test/                       # E2E tests
+├── docker-compose.yml          # Docker services configuration
+├── Dockerfile                  # Application container definition
+└── package.json                # Dependencies and scripts
 ```
 
-## Compile and run the project
+## Authentication Strategies
 
-```bash
-# development
-$ npm run start
+The application implements two Passport.js authentication strategies:
 
-# watch mode
-$ npm run start:dev
+### 1. Local Strategy (Email/Password)
 
-# production mode
-$ npm run start:prod
+**Location**: `src/auth/strategies/local.strategy.ts`
+
+**Purpose**: Handles initial user login with email and password credentials.
+
+**How it works**:
+
+- Accepts `email` and `password` from the request body
+- Validates credentials against hashed passwords in the database
+- Uses bcrypt for password verification
+- Returns user object if credentials are valid
+- Throws `UnauthorizedException` if credentials are invalid
+
+**Usage**:
+
+```typescript
+// Protected by LocalAuthGuard
+POST /auth/login
+Body: { "email": "user@example.com", "password": "password123" }
 ```
 
-## Run tests
+### 2. JWT Strategy (Bearer Token)
 
-```bash
-# unit tests
-$ npm run test
+**Location**: `src/auth/strategies/jwt.strategy.ts`
 
-# e2e tests
-$ npm run test:e2e
+**Purpose**: Validates JWT tokens for protected routes.
 
-# test coverage
-$ npm run test:cov
+**How it works**:
+
+- Extracts JWT token from the `Authorization` header (Bearer token)
+- Validates token signature using the secret key from environment variables
+- Decodes token payload containing user information (userId, email, role)
+- Attaches user data to the request object for use in route handlers
+- Automatically rejects expired or invalid tokens
+
+**Usage**:
+
+```typescript
+// Protected by JwtAuthGuard
+GET /users/profile
+Headers: { "Authorization": "Bearer <jwt_token>" }
 ```
 
-## Deployment
+**Token Payload Structure**:
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+```json
+{
+  "sub": 1,           // User ID
+  "email": "user@example.com",
+  "role": "USER",     // or "ADMIN"
+  "iat": 1699999999,  // Issued at
+  "exp": 1700086399   // Expiration time
+}
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+## Development Setup
 
-## Resources
+### Prerequisites
 
-Check out a few resources that may come in handy when working with NestJS:
+- Node.js 18+ and npm
+- Docker and Docker Compose
+- Git
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+### Option 1: Docker Setup (Recommended)
 
-## Support
+1. **Clone the repository**
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+   ```bash
+   git clone <repository-url>
+   cd backend
+   ```
 
-## Stay in touch
+2. **Create environment file**
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+   ```bash
+   # Create .env file in the root directory
+   cp .env.example .env  # or create manually
+   ```
+
+   Example `.env` configuration:
+
+   ```env
+   # Application
+   NODE_ENV=development
+   PORT=3000
+
+   # Database
+   DATABASE_URL=postgresql://deskbird:deskbird321@localhost:5433/deskbird?schema=public
+
+   # JWT
+   JWT_SECRET=your-secret-key-change-in-production
+   JWT_EXPIRES_IN=1d
+
+   # Seeding
+   SEED_ADMIN_USER=true
+   SEED_RANDOM_USERS=10
+   ```
+
+3. **Start the application with Docker**
+
+   ```bash
+   docker compose up -d
+   ```
+
+   This command will:
+   - Start PostgreSQL database
+   - Run Prisma migrations
+   - Seed the database
+   - Start the NestJS application in development mode
+
+4. **Access the application**
+   - API: <http://localhost:3000>
+   - Swagger Documentation: <http://localhost:3000/api>
+
+5. **View logs**
+
+   ```bash
+   docker compose logs -f app
+   ```
+
+6. **Stop the application**
+
+   ```bash
+   docker compose down
+   ```
+
+### Option 2: Local Setup (Without Docker)
+
+1. **Clone and install dependencies**
+
+   ```bash
+   git clone <repository-url>
+   cd backend
+   npm install
+   ```
+
+2. **Setup PostgreSQL database**
+   - Install PostgreSQL locally
+   - Create a database named `deskbird`
+   - Update `DATABASE_URL` in `.env`
+
+3. **Run Prisma migrations**
+
+   ```bash
+   npx prisma generate
+   npx prisma migrate deploy
+   ```
+
+4. **Seed the database** (see next section)
+
+5. **Start the development server**
+
+   ```bash
+   npm run start:dev
+   ```
+
+## Database Seeding
+
+The application uses Prisma for database seeding with configurable options.
+
+### Seeding Configuration
+
+Control seeding behavior via environment variables in `.env`:
+
+```env
+# Seed a default admin user (admin@deskbird.com)
+SEED_ADMIN_USER=true
+
+# Seed N random users (e.g., 10 users)
+SEED_RANDOM_USERS=10
+```
+
+### Seed Script
+
+The seed script is located at `prisma/seed.ts` and uses factories from `prisma/seeders/users.factory.ts`.
+
+### Running Seeds
+
+**With Docker** (automatic on startup):
+
+```bash
+docker compose up -d
+# Seeds run automatically via docker-compose command
+```
+
+**Manual seeding** (with Docker running):
+
+```bash
+docker compose exec app npm run prisma:seed
+```
+
+**Local development**:
+
+```bash
+npm run prisma:seed
+```
+
+### Default Admin Credentials
+
+When `SEED_ADMIN_USER=true`, a default admin account is created you can see the credentials in the **log**
+
+## Running the Application
+
+### Available Scripts
+
+```bash
+npm run start          # Start application
+npm run start:dev      # Start in watch mode
+npm run start:debug    # Start in debug mode
+npm run build          # Build for production
+npm run format         # Format code with Prettier
+npm run lint           # Lint code with ESLint
+```
+
+## Testing
+
+```bash
+# Unit tests
+npm run test
+
+# Watch mode
+npm run test:watch
+
+# E2E tests
+npm run test:e2e
+
+# Test coverage
+npm run test:cov
+```
 
 ## License
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+This project is licensed under UNLICENSED.
