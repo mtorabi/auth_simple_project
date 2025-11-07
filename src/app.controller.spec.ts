@@ -16,7 +16,8 @@ describe('AppController', () => {
 
   describe('root', () => {
     it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World!');
+      expect(appController.getHello().message).toBe('Hello World!!!');
+      expect(appController.getHello().version).toBe('1.0.0');
     });
   });
 });
