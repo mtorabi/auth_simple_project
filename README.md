@@ -274,7 +274,31 @@ npm run prisma:seed
 
 ### Default Admin Credentials
 
-When `SEED_ADMIN_USER=true`, a default admin account is created you can see the credentials in the **log**
+When `SEED_ADMIN_USER=true`, a default admin account is created with credentials displayed in the application logs.
+
+**Viewing admin credentials**:
+
+- **Docker setup**: Check container logs
+  
+   ```bash
+   ```bash
+   # Linux/macOS
+   docker compose logs app | grep "Admin user created"
+
+   # Windows (PowerShell)
+   docker compose logs app | Select-String "Admin user created"
+
+   # Windows (Command Prompt)
+   docker compose logs app | findstr "Admin user created"
+   ```
+
+- **Local setup**: Check terminal output during seed execution
+  
+   ```bash
+   npm run prisma:seed
+   ```
+
+The admin credentials are randomly generated and logged once during the initial database seeding.
 
 ## Running the Application
 
